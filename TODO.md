@@ -30,7 +30,7 @@ tailwind
 - Fork themes
 - Add plus icon to new theme btn
 - Allow viewing theme in unauthenticated state (show fork button etc which pops up auth modal)
-- Add theme page (seperate from edit page which remains protected)
+- Add theme page (separate from edit page which remains protected)
 - Toggle light/dark preview mode in theme listings
 - Filter by primary color (like 10 options)
 - Add user themes page
