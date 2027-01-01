@@ -14,7 +14,6 @@ import { Input } from '@/components/ui/input'
 import {
 	InputOTP,
 	InputOTPGroup,
-	InputOTPSeparator,
 	InputOTPSlot
 } from '@/components/ui/input-otp'
 import { Label } from '@/components/ui/label'
@@ -23,6 +22,14 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 type AuthMode = 'login' | 'signup'
+
+// The auth server sets how long a code is (GOTRUE_MAILER_OTP_LENGTH, 10 at
+// most), so the box takes any length up to that and never submits by itself.
+const MAX_CODE_LENGTH = 10
+const CODE_SLOTS = [
+	[0, 1, 2, 3, 4],
+	[5, 6, 7, 8, 9]
+]
 
 interface AuthFormProps extends React.ComponentPropsWithoutRef<'div'> {
 	mode: AuthMode
@@ -57,6 +64,7 @@ export function AuthForm({
 					options: { shouldCreateUser: true }
 				})
 				if (error) throw error
+				setOtp('')
 				setStage('verify')
 				return
 			}
@@ -104,7 +112,7 @@ export function AuthForm({
 							? mode === 'login'
 								? 'Sign in or create an account with your email'
 								: 'Enter your email to receive a one-time code'
-							: 'Enter the 6-digit code sent to your email'}
+							: 'Enter the code sent to your email'}
 					</CardDescription>
 				</CardHeader>
 				<CardContent className={cn(isModal && 'px-0 pb-0')}>
@@ -126,21 +134,28 @@ export function AuthForm({
 								<div className="grid gap-2">
 									<Label htmlFor="otp">One-time code</Label>
 									<InputOTP
-										maxLength={6}
+										id="otp"
+										maxLength={MAX_CODE_LENGTH}
 										value={otp}
 										onChange={value => setOtp(value)}
+										pasteTransformer={pasted =>
+											pasted.replace(/\D/g, '')
+										}
 									>
-										<InputOTPGroup>
-											<InputOTPSlot index={0} />
-											<InputOTPSlot index={1} />
-											<InputOTPSlot index={2} />
-										</InputOTPGroup>
-										<InputOTPSeparator />
-										<InputOTPGroup>
-											<InputOTPSlot index={3} />
-											<InputOTPSlot index={4} />
-											<InputOTPSlot index={5} />
-										</InputOTPGroup>
+										{CODE_SLOTS.map(slots => (
+											<InputOTPGroup
+												key={slots[0]}
+												className="flex-1"
+											>
+												{slots.map(slot => (
+													<InputOTPSlot
+														key={slot}
+														index={slot}
+														className="w-auto min-w-0 flex-1"
+													/>
+												))}
+											</InputOTPGroup>
+										))}
 									</InputOTP>
 									<p className="text-xs text-muted-foreground">
 										Code sent to {email}
