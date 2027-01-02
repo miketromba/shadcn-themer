@@ -17,9 +17,11 @@ import {
 	InputOTPSlot
 } from '@/components/ui/input-otp'
 import { Label } from '@/components/ui/label'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 type AuthMode = 'login' | 'signup'
 
@@ -30,6 +32,10 @@ const CODE_SLOTS = [
 	[0, 1, 2, 3, 4],
 	[5, 6, 7, 8, 9]
 ]
+
+// Cloudflare's bot check on asking for a code. Without a key there is none.
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+const BOT_CHECK_WAIT_MS = 10_000
 
 interface AuthFormProps extends React.ComponentPropsWithoutRef<'div'> {
 	mode: AuthMode
@@ -49,6 +55,8 @@ export function AuthForm({
 	const [stage, setStage] = useState<'request' | 'verify'>('request')
 	const [error, setError] = useState<string | null>(null)
 	const [isLoading, setIsLoading] = useState(false)
+	const botCheck = useRef<TurnstileInstance>(null)
+	const { resolvedTheme } = useTheme()
 	const router = useRouter()
 
 	const handleSubmit = async (e: React.FormEvent) => {
@@ -59,11 +67,24 @@ export function AuthForm({
 
 		try {
 			if (stage === 'request') {
+				// Without a token we still ask: the auth server decides whether
+				// one is needed (GOTRUE_SECURITY_CAPTCHA_ENABLED).
+				const captchaToken = await botCheck.current
+					?.getResponsePromise(BOT_CHECK_WAIT_MS)
+					.catch(() => undefined)
 				const { error } = await supabase.auth.signInWithOtp({
 					email,
-					options: { shouldCreateUser: true }
+					options: { shouldCreateUser: true, captchaToken }
 				})
-				if (error) throw error
+				if (error) {
+					// A token works once: the next try needs a new one
+					botCheck.current?.reset()
+					throw /captcha/i.test(error.message)
+						? new Error(
+								"We couldn't check that you're not a robot. Tick the box below if there is one, or reload the page, then try again."
+						  )
+						: error
+				}
 				setOtp('')
 				setStage('verify')
 				return
@@ -198,6 +219,20 @@ export function AuthForm({
 							</div>
 						)}
 					</form>
+					{/* Takes no room unless Cloudflare wants a tick. Centered, as
+					    its box can be wider than the card on a phone. */}
+					{TURNSTILE_SITE_KEY && stage === 'request' && (
+						<Turnstile
+							ref={botCheck}
+							siteKey={TURNSTILE_SITE_KEY}
+							options={{
+								appearance: 'interaction-only',
+								size: 'flexible',
+								theme: resolvedTheme === 'light' ? 'light' : 'dark'
+							}}
+							className="relative left-1/2 -mb-4 -translate-x-1/2 pt-4"
+						/>
+					)}
 				</CardContent>
 			</Card>
 		</div>
