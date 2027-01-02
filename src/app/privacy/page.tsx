@@ -11,7 +11,7 @@ export default function PrivacyPage() {
 			<h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
 			<div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
 				<p className="text-muted-foreground">
-					Last Updated: September 30, 2025
+					Last Updated: January 2, 2027
 				</p>
 
 				<section>
@@ -199,6 +199,24 @@ export default function PrivacyPage() {
 						We use third-party services to generate preview images
 						of themes. Theme configuration data may be temporarily
 						processed by these services.
+					</p>
+
+					<h3 className="text-xl font-semibold mt-6 mb-3">
+						4.5 Cloudflare Turnstile
+					</h3>
+					<p>
+						When you open the sign-in form, Cloudflare checks that
+						you are not a bot. For that it receives your IP address
+						and details about your browser. See{' '}
+						<a
+							href="https://www.cloudflare.com/privacypolicy/"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="text-primary hover:underline"
+						>
+							Cloudflare Privacy Policy
+						</a>
+						.
 					</p>
 				</section>
 
